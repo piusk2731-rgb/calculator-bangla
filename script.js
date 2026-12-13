@@ -1,6 +1,9 @@
 const expressionElement = document.getElementById("expression");
 const resultElement = document.getElementById("result");
 const keys = document.querySelector(".keys");
+const operatorPattern = new RegExp("[-+*/]");
+const trailingOperatorPattern = new RegExp("[-+*/.]+$");
+const validExpressionPattern = new RegExp("^[0-9+*/().-]+$");
 
 let expression = "";
 let justCalculated = false;
@@ -24,17 +27,17 @@ function updateDisplay() {
   if (!expression) {
     resultElement.textContent = "0";
   } else {
-    const lastNumber = expression.split(/[+\\-*/]/).pop();
+    const lastNumber = expression.split(operatorPattern).pop();
     resultElement.textContent = lastNumber || "0";
   }
 }
 
 function calculate() {
   if (!expression) return;
-  if (!/[0-9)%]$/.test(expression)) expression = expression.replace(/[+\\-*/.]+$/, "");
+  if (!/[0-9)%]$/.test(expression)) expression = expression.replace(trailingOperatorPattern, "");
   try {
     const safeExpression = expression.replaceAll("%", "/100");
-    if (!/^[0-9+\\-*/().\\s]+$/.test(safeExpression)) throw new Error("Invalid");
+    if (!validExpressionPattern.test(safeExpression)) throw new Error("Invalid");
     const value = Function(`"use strict"; return (${safeExpression})`)();
     if (!Number.isFinite(value)) throw new Error("Invalid");
     expressionElement.textContent = `${formatExpression(expression)} =`;
@@ -49,21 +52,21 @@ function calculate() {
 
 function appendValue(value) {
   if (justCalculated) {
-    if (!/[+\\-*/]/.test(value)) expression = "";
+    if (!operatorPattern.test(value)) expression = "";
     justCalculated = false;
   }
   if (value === ".") {
-    const currentNumber = expression.split(/[+\\-*/]/).pop();
+    const currentNumber = expression.split(operatorPattern).pop();
     if (currentNumber.includes(".")) return;
     if (!currentNumber) expression += "0";
   }
-  if (/[+\\-*/]/.test(value)) {
+  if (operatorPattern.test(value)) {
     if (!expression) {
       if (value === "-") expression = "-";
       return;
     }
-    if (/[+\\-*/.]$/.test(expression)) {
-      expression = expression.replace(/[+\\-*/.]+$/, value);
+    if (trailingOperatorPattern.test(expression)) {
+      expression = expression.replace(trailingOperatorPattern, value);
       updateDisplay();
       return;
     }
